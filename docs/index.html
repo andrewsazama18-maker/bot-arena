@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bot Arena</title>
+<meta name="description" content="Six paper-trading strategies, each with $1,000 of fake money, trading stocks and crypto around the clock.">
+<meta name="theme-color" content="#101418">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bot Arena">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6672,#97a3ae);--line:light-dark(#e4e8ec,#252c33);--card:light-dark(#f5f7f9,#171d23);--yel:#ffd84a;--up:light-dark(#0f8a4f,#3ccf86);--dn:light-dark(#c62828,#ff6b6b)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:1240px;margin:0 auto;padding:0 18px 40px}
+h1,h2,h3{line-height:1.08;margin:0}
+h2{font-size:22px;font-weight:800;margin:36px 0 12px}
+.mute{color:var(--mute)}.up{color:var(--up)}.dn{color:var(--dn)}
+.scroll{overflow-x:auto}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:16px 0 8px}
+.brand{font-weight:800;font-size:18px;display:flex;gap:10px;align-items:center}
+.brand i{width:26px;height:26px;border-radius:7px;background:var(--yel);display:inline-grid;place-items:center;font-style:normal;color:#101418;font-size:15px}
+.status{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line);display:inline-flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--up);box-shadow:0 0 0 0 var(--up);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--up) 60%,transparent)}100%{box-shadow:0 0 0 8px transparent}}
+</style>
+<header class="top">
+  <div class="brand"><i>B</i>Bot Arena</div>
+  <div class="status">
+    <span class="pill" id="pRun"><span class="dot" id="dRun"></span><span id="tRun">Loading…</span></span>
+    <span class="pill"><span class="dot" id="dMkt"></span><span id="tMkt">Stocks</span></span>
+    <span class="pill"><span class="dot" id="dLive"></span><span id="tLive">Crypto</span></span>
+  </div>
+</header>
+
+<style>
+.hero{display:grid;gap:4px;padding:6px 0 0}
+.finding{font-size:clamp(28px,5vw,46px);font-weight:800;letter-spacing:-.02em;line-height:1.08;max-width:22ch}
+.finding mark{background:var(--yel);color:#101418;padding:0 .15em;border-radius:4px}
+.sub{color:var(--mute);font-size:16px;margin:8px 0 0;max-width:68ch}
+#chart{width:100%;height:clamp(240px,42vh,420px);display:block;margin-top:14px}
+#chart text{font:600 12px Manrope,sans-serif;fill:var(--mute)}
+.ranges{display:flex;gap:6px;margin-top:8px}
+.ranges button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px;min-height:40px;font-weight:600;font-size:14px;cursor:pointer}
+.ranges button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section class="hero" aria-label="Leaderboard chart">
+  <h1 class="finding" id="finding">Waiting for the first bot run</h1>
+  <p class="sub" id="subline">Six strategies each started with $1,000 of fake money. They trade six stocks and three cryptocurrencies by themselves, around the clock.</p>
+  <svg id="chart" role="img" aria-label="Account value of each strategy over time"></svg>
+  <div class="ranges" id="ranges">
+    <button data-r="86400" aria-pressed="false">1D</button>
+    <button data-r="604800" aria-pressed="false">1W</button>
+    <button data-r="0" aria-pressed="true">All</button>
+  </div>
+</section>
+
+<style>
+.board{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer;text-align:left;width:100%}
+.row[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.row .nm{font-weight:700;display:flex;gap:8px;align-items:center}
+.row .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.row .eq{font-weight:800;font-size:18px;text-align:right;font-variant-numeric:tabular-nums}
+.row .bar{grid-column:1/-1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.row .bar b{display:block;height:100%;border-radius:99px}
+.row .meta{font-size:13px;color:var(--mute)}
+.row .pct{font-size:13px;font-weight:700;text-align:right}
+</style>
+<section aria-labelledby="hBoard">
+  <h2 id="hBoard">Leaderboard</h2>
+  <div class="board" id="board"></div>
+</section>
+
+<style>
+.detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;align-items:start}
+.about{font-size:16px;margin:0 0 10px;max-width:60ch}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:clamp(16px,4.6vw,20px);font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+</style>
+<section aria-labelledby="hDetail">
+  <h2 id="hDetail">Strategy</h2>
+  <div class="detail">
+    <div>
+      <p class="about" id="about"></p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="scroll"><table id="hold" class="stack"><thead><tr><th>Holding</th><th>Value</th><th>Gain</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;transition:background .6s}
+.tile .s{font-weight:800;display:flex;justify-content:space-between;gap:6px}
+.tile .p{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .k{font-size:12px;color:var(--mute)}
+.tile.fu{background:color-mix(in srgb,var(--up) 18%,var(--card))}
+.tile.fd{background:color-mix(in srgb,var(--dn) 18%,var(--card))}
+</style>
+<section aria-labelledby="hPrices">
+  <h2 id="hPrices">Prices</h2>
+  <div class="tiles" id="tiles"></div>
+  <p class="mute" style="font-size:13px;margin:8px 0 0">Crypto updates live every few seconds from Coinbase. Stock prices come from the bot's last run, so they can be up to about 20 minutes old.</p>
+</section>
+
+<style>
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.side{font-size:12px;font-weight:800;padding:3px 8px;border-radius:6px;color:#fff}
+.side.buy{background:var(--up)}.side.sell{background:var(--dn)}
+.feed .what{font-weight:700}
+.feed .why{grid-column:2/-1;font-size:13px;color:var(--mute)}
+.feed .val{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 12px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<section aria-labelledby="hFeed">
+  <h2 id="hFeed">Trade feed</h2>
+  <div class="filters" id="filters"></div>
+  <ul class="feed" id="feed"></ul>
+  <div class="filters" style="margin-top:10px"><button id="more" hidden>Show more trades</button></div>
+</section>
+
+<style>
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);max-width:80ch}
+</style>
+<footer>
+  <p>Practice only. Every dollar here is fake, no broker is connected, and no real orders are placed. Each fill pays a 0.1% fee to stand in for real trading costs. Past results of a strategy do not predict future results, and nothing here is financial advice.</p>
+  <p id="errs"></p>
+</footer>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS = {hold:'#64748b', ma:'#2563eb', rsi:'#0d9488', mom:'#d97706', boll:'#9333ea', monkey:'#e11d48'};
+const usd = (v, d=2) => (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const pct = v => (v >= 0 ? '+' : '') + (v * 100).toFixed(2) + '%';
+const cls = v => v > 0 ? 'up' : v < 0 ? 'dn' : '';
+const ago = t => { const s = Math.max(0, Date.now()/1000 - t); if (s < 90) return 'just now'; if (s < 3600) return Math.round(s/60) + ' min ago'; if (s < 86400) return Math.round(s/3600) + ' h ago'; return Math.round(s/86400) + ' d ago'; };
+const fmtPrice = p => p >= 1000 ? usd(p, 0) : p >= 1 ? usd(p, 2) : usd(p, 4);
+
+let S = null, feedN = 20, live = {}, sel = 'hold', range = 0, feedFilter = 'all', liveOk = false, lastLive = 0;
+try { sel = localStorage.getItem('arena.sel') || 'hold'; } catch (e) {}
+
+function price(sym) { return live[sym] ?? S.prices[sym]?.price ?? 0; }
+function equity(p) { let v = p.cash; for (const [s, q] of Object.entries(p.pos)) v += q * price(s); return v; }
+function stratName(id) { return S.strategies.find(x => x.id === id)?.name || id; }
+
+async function loadState() {
+  try {
+    const r = await fetch('data/state.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status);
+    S = await r.json();
+    if (!S.portfolios[sel]) sel = 'hold';
+    render();
+  } catch (e) {
+    $('tRun').textContent = S ? 'Bot ' + ago(S.last_run) : 'Waiting for first run';
+  }
+}
+
+async function loadLive() {
+  if (!S) return;
+  const syms = S.assets.crypto;
+  const res = await Promise.allSettled(syms.map(s => fetch('https://api.exchange.coinbase.com/products/' + s + '-USD/ticker').then(r => r.json())));
+  let any = false; const flash = {};
+  res.forEach((r, i) => {
+    if (r.status === 'fulfilled' && r.value.price) {
+      const s = syms[i], p = +r.value.price, old = live[s] ?? S.prices[s]?.price;
+      live[s] = p; any = true;
+      if (old && p !== old) flash[s] = p > old ? 'fu' : 'fd';
+    }
+  });
+  liveOk = any; if (any) lastLive = Date.now();
+  render();
+  for (const [s, c] of Object.entries(flash)) {
+    const el = document.querySelector('[data-sym="' + s + '"]');
+    if (el) { el.classList.add(c); setTimeout(() => el.classList.remove(c), 900); }
+  }
+}
+
+function render() {
+  if (!S) return;
+  const ids = S.strategies.map(s => s.id);
+  const eqs = Object.fromEntries(ids.map(id => [id, equity(S.portfolios[id])]));
+  const ranked = [...ids].sort((a, b) => eqs[b] - eqs[a]);
+  const start = S.start_cash || 1000;
+  const lead = ranked[0], last = ranked[ranked.length - 1];
+  const hold = eqs.hold;
+
+  // status pills
+  $('tRun').textContent = 'Bot ran ' + ago(S.last_run);
+  $('dRun').className = 'dot' + (Date.now()/1000 - S.last_run < 45*60 ? ' on' : '');
+  $('tMkt').textContent = S.market_open ? 'Stock market open' : 'Stock market closed';
+  $('dMkt').className = 'dot' + (S.market_open ? ' on' : '');
+  $('tLive').textContent = liveOk ? 'Crypto live' : 'Crypto offline';
+  $('dLive').className = 'dot' + (liveOk && Date.now() - lastLive < 20000 ? ' on' : '');
+
+  // finding
+  const lg = eqs[lead] / start - 1;
+  $('finding').innerHTML = esc(stratName(lead)) + ' leads at <mark>' + esc(usd(eqs[lead])) + '</mark>';
+  const beat = ids.filter(id => id !== 'hold' && eqs[id] > hold).length;
+  $('subline').textContent = pct(lg) + ' since the start. ' + stratName(last) + ' is last at ' + usd(eqs[last]) + '. ' +
+    (beat === 0 ? 'No active strategy is beating plain buy and hold yet.' : beat + ' of 5 active strategies ' + (beat === 1 ? 'is' : 'are') + ' beating buy and hold.');
+
+  drawChart(eqs);
+
+  // leaderboard
+  const max = Math.max(...Object.values(eqs)), min = Math.min(...Object.values(eqs), start * 0.98);
+  const counts = {}; S.trades.forEach(t => counts[t.s] = (counts[t.s] || 0) + 1);
+  $('board').innerHTML = ranked.map((id, i) => {
+    const e = eqs[id], g = e / start - 1, w = 8 + 92 * (e - min) / Math.max(max - min, 0.01);
+    return '<button class="row" data-id="' + id + '" aria-pressed="' + (id === sel) + '">' +
+      '<span class="nm"><span class="sw" style="background:' + COLORS[id] + '"></span>' + (i + 1) + '. ' + esc(stratName(id)) + '</span>' +
+      '<span class="eq">' + esc(usd(e)) + '</span>' +
+      '<span class="bar"><b style="width:' + w.toFixed(1) + '%;background:' + COLORS[id] + '"></b></span>' +
+      '<span class="meta">' + (counts[id] || 0) + ' trades · ' + Object.keys(S.portfolios[id].pos).length + ' holdings</span>' +
+      '<span class="pct ' + cls(g) + '">' + pct(g) + '</span></button>';
+  }).join('');
+
+  // detail
+  const st = S.strategies.find(x => x.id === sel), p = S.portfolios[sel];
+  $('hDetail').textContent = st.name;
+  $('about').textContent = st.about;
+  const sells = S.trades.filter(t => t.s === sel && t.side === 'sell');
+  const wins = sells.filter(t => t.pnl > 0).length;
+  $('stats').innerHTML = [
+    [usd(eqs[sel]), 'Account value'],
+    [usd(p.cash), 'Cash'],
+    [sells.length ? Math.round(100 * wins / sells.length) + '%' : 'n/a', 'Winning sells']
+  ].map(([b, s]) => '<div class="stat"><b>' + esc(b) + '</b><span>' + s + '</span></div>').join('');
+  const rows = Object.entries(p.pos).map(([s, q]) => {
+    const v = q * price(s), b = p.basis[s] || price(s), g = price(s) / b - 1;
+    return [s, q, v, g];
+  }).sort((a, b) => b[2] - a[2]);
+  $('hold').tBodies[0].innerHTML = rows.length ? rows.map(([s, q, v, g]) =>
+    '<tr><td><b>' + esc(s) + '</b> <span class="mute">' + esc(+q.toPrecision(4)) + '</span></td><td>' + esc(usd(v)) + '</td><td class="' + cls(g) + '">' + pct(g) + '</td></tr>').join('')
+    : '<tr><td colspan="3" class="mute">All cash right now, waiting for a signal.</td></tr>';
+
+  // prices
+  $('tiles').innerHTML = [...S.assets.stocks, ...S.assets.crypto].filter(s => S.prices[s]).map(s => {
+    const d = S.prices[s], isC = S.assets.crypto.includes(s);
+    return '<div class="tile" data-sym="' + s + '"><div class="s"><span>' + s + '</span>' +
+      (d.chg24 != null ? '<span class="' + cls(d.chg24) + '" style="font-size:13px">' + pct(d.chg24) + '</span>' : '') + '</div>' +
+      '<div class="p">' + esc(fmtPrice(price(s))) + '</div><div class="k">' + (isC ? (liveOk ? 'Live' : 'Last run') : (d.open ? 'Market open' : 'Market closed')) + '</div></div>';
+  }).join('');
+
+  // feed
+  $('filters').innerHTML = [['all', 'All'], ...S.strategies.map(s => [s.id, s.name])].map(([id, n]) =>
+    '<button data-f="' + id + '" aria-pressed="' + (feedFilter === id) + '">' + esc(n) + '</button>').join('');
+  const trades = S.trades.filter(t => feedFilter === 'all' || t.s === feedFilter).slice(-feedN).reverse();
+  const more = S.trades.filter(t => feedFilter === 'all' || t.s === feedFilter).length > feedN;
+  $('feed').innerHTML = trades.length ? trades.map(t =>
+    '<li><span class="side ' + t.side + '">' + t.side.toUpperCase() + '</span>' +
+    '<span class="what">' + esc(t.sym) + ' <span class="mute" style="font-weight:500">· ' + esc(stratName(t.s)) + ' · ' + ago(t.t) + '</span></span>' +
+    '<span class="val">' + esc(usd(t.value)) + (t.pnl != null ? '<br><span class="' + cls(t.pnl) + '" style="font-size:13px">' + (t.pnl >= 0 ? '+' : '') + esc(usd(t.pnl)) + '</span>' : '') + '</span>' +
+    '<span class="why">' + esc(t.why) + ' at ' + esc(fmtPrice(t.price)) + '</span></li>').join('')
+    : '<li class="mute">No trades yet.</li>';
+  $('more').hidden = !more;
+
+  $('errs').textContent = S.errors?.length ? 'Last run could not load: ' + S.errors.map(e => e.split(':')[0]).join(', ') + '. It will try again next run.' : '';
+}
+
+function drawChart(eqs) {
+  const svg = $('chart'), W = svg.clientWidth, H = svg.clientHeight;
+  if (!W) return;
+  const now = Date.now() / 1000;
+  let hist = S.history.slice();
+  hist.push({t: now, ...eqs});
+  if (range) hist = hist.filter(h => h.t >= now - range);
+  if (hist.length < 2) hist = [hist[0], hist[0]];
+  const ids = S.strategies.map(s => s.id);
+  let lo = Infinity, hi = -Infinity;
+  hist.forEach(h => ids.forEach(id => { if (h[id] != null) { lo = Math.min(lo, h[id]); hi = Math.max(hi, h[id]); } }));
+  const start = S.start_cash || 1000;
+  lo = Math.min(lo, start); hi = Math.max(hi, start);
+  const pad = (hi - lo) * 0.08 || 5; lo -= pad; hi += pad;
+  const L = 8, R = W < 520 ? 70 : 150, T = 10, B = 26;
+  const t0 = hist[0].t, t1 = hist[hist.length - 1].t || t0 + 1;
+  const x = t => L + (W - L - R) * (t - t0) / Math.max(t1 - t0, 1);
+  const y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let out = '';
+  // grid: start line and 3 value labels
+  const step = niceStep((hi - lo) / 4);
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/>' +
+      '<text x="' + (W - R + 6) + '" y="' + (y(v) + 4) + '">' + usd(v, 0) + '</text>';
+  }
+  out += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(start) + '" y2="' + y(start) + '" stroke="var(--mute)" stroke-dasharray="4 4"/>';
+  // time labels
+  const span = t1 - t0;
+  [0, 0.5, 1].forEach(f => { const t = t0 + span * f, d = new Date(t * 1000);
+    const lab = span > 2 * 86400 ? d.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : d.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+    out += '<text x="' + x(t) + '" y="' + (H - 6) + '" text-anchor="' + (f === 0 ? 'start' : f === 1 ? 'end' : 'middle') + '">' + lab + '</text>'; });
+  // lines, selected on top
+  const order = ids.filter(id => id !== sel).concat(sel);
+  const ends = [];
+  order.forEach(id => {
+    const pts = hist.filter(h => h[id] != null).map(h => x(h.t).toFixed(1) + ',' + y(h[id]).toFixed(1));
+    out += '<polyline fill="none" stroke="' + COLORS[id] + '" stroke-width="' + (id === sel ? 3.5 : 2) + '" stroke-linejoin="round" opacity="' + (id === sel ? 1 : 0.75) + '" points="' + pts.join(' ') + '"/>';
+    ends.push({id, y: y(eqs[id])});
+  });
+  // end labels without overlap (only on wider screens)
+  if (W >= 520) {
+    ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+    ends.forEach(e => out += '<circle cx="' + (W - R) + '" cy="' + y(eqs[e.id]) + '" r="4" fill="' + COLORS[e.id] + '"/>' +
+      '<text x="' + (W - R + 62) + '" y="' + (e.y + 4) + '" style="fill:' + COLORS[e.id] + '">' + esc(stratName(e.id).split(' ')[0]) + '</text>');
+  }
+  svg.innerHTML = out;
+}
+function niceStep(raw) { const p = Math.pow(10, Math.floor(Math.log10(raw || 1))); const n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
+
+document.addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (row) { sel = row.dataset.id; try { localStorage.setItem('arena.sel', sel); } catch (x) {} render(); return; }
+  const f = e.target.closest('[data-f]'); if (f) { feedFilter = f.dataset.f; feedN = 20; render(); return; }
+  if (e.target.id === 'more') { feedN += 40; render(); return; }
+  const r = e.target.closest('[data-r]'); if (r) { range = +r.dataset.r; document.querySelectorAll('[data-r]').forEach(b => b.setAttribute('aria-pressed', b === r)); render(); }
+});
+const ro = new ResizeObserver(() => S && render()); ro.observe($('chart'));
+
+loadState().then(loadLive);
+setInterval(loadState, 60000);
+setInterval(loadLive, 5000);
+setInterval(() => S && render(), 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadState().then(loadLive); } });
+}
+</script>
+</body>
+</html>
