@@ -225,7 +225,9 @@ function render() {
 
   // finding
   const lg = eqs[lead] / start - 1;
-  $('finding').innerHTML = esc(stratName(lead)) + ' leads at <mark>' + esc(usd(eqs[lead])) + '</mark>';
+  $('finding').innerHTML = Math.abs(lg) < 0.002
+    ? 'Day one: every bot is still near <mark>' + esc(usd(start, 0)) + '</mark>'
+    : esc(stratName(lead)) + ' leads at <mark>' + esc(usd(eqs[lead])) + '</mark>';
   const beat = ids.filter(id => id !== 'hold' && eqs[id] > hold).length;
   $('subline').textContent = pct(lg) + ' since the start. ' + stratName(last) + ' is last at ' + usd(eqs[last]) + '. ' +
     (beat === 0 ? 'No active strategy is beating plain buy and hold yet.' : beat + ' of 5 active strategies ' + (beat === 1 ? 'is' : 'are') + ' beating buy and hold.');
@@ -300,7 +302,7 @@ function drawChart(eqs) {
   let lo = Infinity, hi = -Infinity;
   hist.forEach(h => ids.forEach(id => { if (h[id] != null) { lo = Math.min(lo, h[id]); hi = Math.max(hi, h[id]); } }));
   const start = S.start_cash || 1000;
-  lo = Math.min(lo, start); hi = Math.max(hi, start);
+  lo = Math.min(lo, start * 0.99); hi = Math.max(hi, start * 1.01);
   const pad = (hi - lo) * 0.08 || 5; lo -= pad; hi += pad;
   const L = 8, R = W < 520 ? 70 : 150, T = 10, B = 26;
   const t0 = hist[0].t, t1 = hist[hist.length - 1].t || t0 + 1;
